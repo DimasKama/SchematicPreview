@@ -1,7 +1,6 @@
 package ru.dimaskama.schematicpreview.mixin;
 
 import com.google.common.collect.ImmutableList;
-import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.gui.GuiMaterialList;
 import fi.dy.masa.litematica.gui.widgets.WidgetListMaterialList;
 import fi.dy.masa.litematica.gui.widgets.WidgetMaterialListEntry;
@@ -10,8 +9,6 @@ import fi.dy.masa.litematica.materials.MaterialListEntry;
 import fi.dy.masa.litematica.materials.MaterialListPlacement;
 import fi.dy.masa.litematica.materials.MaterialListSchematic;
 import fi.dy.masa.litematica.schematic.LitematicaSchematic;
-import fi.dy.masa.litematica.schematic.SchematicMetadata;
-import fi.dy.masa.litematica.schematic.container.LitematicaBlockStateContainer;
 import fi.dy.masa.malilib.gui.Message;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.util.InfoUtils;
@@ -23,15 +20,14 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import ru.dimaskama.schematicpreview.BlockReplacer;
+import ru.dimaskama.schematicpreview.ReplacementStore;
 import ru.dimaskama.schematicpreview.gui.GuiBlockSelect;
 
 import java.util.Collection;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.Vec3i;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Property;
 
 @Mixin(WidgetListMaterialList.class)
 abstract class WidgetListMaterialListMixin {
@@ -88,54 +84,11 @@ abstract class WidgetListMaterialListMixin {
 
     @Unique
     private int schematicpreview_replaceBlocks(Block oldBlock, Block newBlock, LitematicaSchematic schematic, Collection<String> regions) {
-        if (oldBlock == newBlock) {
-            return 0;
-        }
-        int count = 0;
-        BlockState newBlockState = newBlock.defaultBlockState();
-        Property<?>[] props = oldBlock.defaultBlockState().getProperties().stream().filter(newBlockState::hasProperty).toArray(Property<?>[]::new);
-        for (String regionName : regions) {
-            LitematicaBlockStateContainer container = schematic.getSubRegionContainer(regionName);
-            if (container != null) {
-                Vec3i size = container.getSize();
-                int endY = size.getY();
-                int endZ = size.getZ();
-                int endX = size.getX();
-                for (int y = 0; y < endY; y++) {
-                    for (int z = 0; z < endZ; z++) {
-                        for (int x = 0; x < endX; x++) {
-                            BlockState oldState = container.get(x, y, z);
-                            if (oldState.getBlock() == oldBlock) {
-                                for (Property<?> prop : props) {
-                                    newBlockState = schematicpreview_copyProp(newBlockState, prop, oldState.getValue(prop));
-                                }
-                                container.set(x, y, z, newBlockState);
-                                ++count;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        int count = BlockReplacer.replace(schematic, regions, oldBlock, newBlock, true);
         if (count > 0) {
-            SchematicMetadata metadata = schematic.getMetadata();
-            boolean oldAir = oldBlock.defaultBlockState().isAir();
-            boolean newAir = newBlock.defaultBlockState().isAir();
-            if (oldAir != newAir) {
-                metadata.setTotalBlocks(metadata.getTotalBlocks() + count * (newAir ? -1 : 1));
-            }
-            metadata.setTimeModifiedToNow();
-            metadata.setModifiedSinceSaved();
-            DataManager.getSchematicPlacementManager().markAllPlacementsOfSchematicForRebuild(schematic);
+            ReplacementStore.record(schematic, regions, oldBlock, newBlock);
         }
         return count;
-    }
-
-    @Unique
-    private <T extends Comparable<T>> BlockState schematicpreview_copyProp(BlockState state, Property<?> prop, T value) {
-        @SuppressWarnings("unchecked")
-        Property<T> casted = (Property<T>) prop;
-        return state.setValue(casted, value);
     }
 
 }

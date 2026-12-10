@@ -30,6 +30,7 @@ public class SchematicPreview implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         SchematicPreviewCache.loadOrCreate();
+        ReplacementCommand.register();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> SchematicPreviewCache.save());
         InitializationHandler.getInstance().registerInitializationHandler(() -> {
             ConfigManager.getInstance().registerConfigHandler(MOD_ID, SchematicPreviewConfigs.INSTANCE);

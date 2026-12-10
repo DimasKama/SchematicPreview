@@ -24,5 +24,10 @@
   "gui.schematicpreview.replace_block": "Replace",
   "gui.schematicpreview.replace_block.title": "Replace %s with",
   "gui.schematicpreview.replace_block.result": "Replaced %s blocks with %s",
-  "gui.schematicpreview.block_select.search": "Search"
+  "gui.schematicpreview.block_select.search": "Search",
+  "schematicpreview.replacements.empty": "No saved replacements.",
+  "schematicpreview.replacements.header": "Saved replacements (%s), applied in order every time the schematic file is loaded:",
+  "schematicpreview.replacements.removed": "Removed replacement #%s. Reload the schematic to see the change.",
+  "schematicpreview.replacements.none": "There is no replacement #%s.",
+  "schematicpreview.replacements.cleared": "Removed %s saved replacements. Reload the schematics to see the change."
 }
