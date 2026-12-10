@@ -65,6 +65,7 @@ abstract class WidgetListMaterialListMixin {
                             }
                     ));
                 }
+                return true;
             });
             ((WidgetContainerInvoker) entry).schematicpreview_addWidget(button);
         }

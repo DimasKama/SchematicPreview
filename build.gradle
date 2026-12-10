@@ -49,10 +49,10 @@ dependencies {
 
     // Malilib and Litematica
     implementation "maven.modrinth:malilib:${project.malilib_version}"
-    implementation "maven.modrinth:litematica:${project.litematica_version}"
+    implementation "maven.modrinth:litematica:${project.litematica_maven_version}"
 
     // modmenu
-    implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+    implementation "maven.modrinth:modmenu:${project.modmenu_version}"
 }
 
 processResources {

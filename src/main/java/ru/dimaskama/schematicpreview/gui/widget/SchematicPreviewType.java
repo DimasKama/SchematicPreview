@@ -54,7 +54,7 @@ public enum SchematicPreviewType implements IConfigOptionListEntry {
 
     @Override
     public IConfigOptionListEntry cycle(boolean forward) {
-        return values()[(ordinal() + (forward ? 1 : -1)) % values().length];
+        return values()[Math.floorMod(ordinal() + (forward ? 1 : -1), values().length)];
     }
 
     @Override

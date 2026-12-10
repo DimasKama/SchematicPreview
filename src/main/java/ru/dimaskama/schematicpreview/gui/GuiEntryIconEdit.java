@@ -32,6 +32,7 @@ public class GuiEntryIconEdit extends GuiTextInputBase {
             pos = pos.next();
             button.setDisplayString(getPosButtonText());
             apply();
+            return true;
         });
         y += 25;
         x += createButton(x, y, GuiTextInputBase.ButtonType.OK) + 2;

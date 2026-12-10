@@ -14,6 +14,7 @@ import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 import fi.dy.masa.malilib.gui.widgets.WidgetBase;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
@@ -22,7 +23,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
@@ -161,7 +161,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             renderer.render(framebuffer, tickDelta);
         }
         context.guiRenderState.addGuiElement(new BlitRenderState(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 TextureSetup.singleTexture(framebuffer.getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
                 new Matrix3x2f(context.pose()),
                 x,
@@ -175,7 +175,7 @@ public class SchematicPreviewWidget extends WidgetBase {
                 0xFFFFFFFF,
                 context.scissorStack.peek()
         ));
-        renderOverlay(context, tickDelta);
+        renderOverlay(context);
     }
 
     private boolean prepareFramebuffer() {
@@ -193,11 +193,10 @@ public class SchematicPreviewWidget extends WidgetBase {
         return false;
     }
 
-    private void renderOverlay(GuiGraphicsExtractor context, float tickDelta) {
-        int mouseX = getMouseX();
-        int mouseY = getMouseY();
+    private void renderOverlay(GuiGraphicsExtractor context) {
+        // Widgets read the mouse position from the extractor since 26.4
         for (AbstractWidget button : buttons) {
-            button.extractRenderState(context, mouseX, mouseY, tickDelta);
+            button.extractRenderState(context);
         }
     }
 
@@ -257,11 +256,11 @@ public class SchematicPreviewWidget extends WidgetBase {
     }
 
     private int getMouseX() {
-        return (int) (mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth());
+        return (int) mc.mouseHandler.getScaledXPos(mc.getWindow());
     }
 
     private int getMouseY() {
-        return (int) (mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight());
+        return (int) mc.mouseHandler.getScaledYPos(mc.getWindow());
     }
 
     private void mouseDragged(int deltaX, int deltaY) {
@@ -271,7 +270,7 @@ public class SchematicPreviewWidget extends WidgetBase {
             renderer.setRotation(renderer.getPitch() - dY, renderer.getYaw() - dX);
         } else {
             yRot = Mth.wrapDegrees(yRot - dX);
-            xRot = Mth.clamp(xRot + dY, -90.0F, 90.0F);
+            xRot = Math.clamp(xRot + dY, -90.0F, 90.0F);
             updateRendererCameraPos();
         }
     }
@@ -397,7 +396,7 @@ public class SchematicPreviewWidget extends WidgetBase {
         }
 
         private void setRotation(float pitch, float yaw) {
-            rot.set(Mth.clamp(pitch, -90.0F, 90.0F), Mth.wrapDegrees(yaw));
+            rot.set(Math.clamp(pitch, -90.0F, 90.0F), Mth.wrapDegrees(yaw));
         }
 
         private void newSchematic(LitematicaSchematic schematic) {

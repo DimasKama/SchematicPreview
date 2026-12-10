@@ -4,7 +4,6 @@ import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.render.GuiContext;
-import fi.dy.masa.malilib.render.RenderUtils;
 import fi.dy.masa.malilib.util.StringUtils;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.sdl.SDLMouse;
@@ -15,11 +14,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
@@ -155,27 +154,38 @@ public class GuiBlockSelect extends GuiBase {
                 closeGui(true);
                 blockConsumer.accept(selectedBlock);
             }
+            return true;
         });
         addButton(new ButtonGeneric(x + 101, y + HEIGHT - 22, 97, 20, CommonComponents.GUI_CANCEL.getString()), (buttonBase, i) -> {
             closeGui(true);
+            return true;
         });
         searchField.setX(x + 2);
         searchField.setY(y + 15);
     }
 
+    // Since malilib 0.31 buttons are drawn with the other widgets before drawContents,
+    // so the parent screen and the dialog box have to be drawn in the background step
     @Override
-    protected void drawContents(GuiContext drawContext, int mouseX, int mouseY, float partialTicks) {
+    protected void drawScreenBackground(GuiContext drawContext) {
         if (getParent() != null) {
-            getParent().extractRenderState(drawContext, mouseX, mouseY, partialTicks);
+            getParent().extractRenderState(drawContext.getGuiGraphics());
         }
 
-        RenderUtils.drawOutlinedBox(drawContext, x, y, WIDTH, HEIGHT, 0xAA000000, 0xFFFFFFFF);
+        drawContext.drawOutlinedBox(x, y, WIDTH, HEIGHT, 0xAA000000, 0xFFFFFFFF);
         String title = getTitleString();
-        drawStringWithShadow(drawContext, title, x + ((WIDTH - font.width(title)) >> 1), y + 4, 0xFFFFFFFF);
+        drawContext.drawStringWithShadow(title, x + ((WIDTH - font.width(title)) >> 1), y + 4, 0xFFFFFFFF);
+    }
 
-        drawWidgets(drawContext, mouseX, mouseY);
-        drawButtons(drawContext, mouseX, mouseY, partialTicks);
+    @Override
+    protected void drawTitle(GuiContext drawContext) {
+        // The title is drawn inside the dialog box
+    }
 
+    @Override
+    protected void drawContents(GuiContext drawContext) {
+        int mouseX = drawContext.mouseX();
+        int mouseY = drawContext.mouseY();
         int hoveredBlockIndex = getBlockIndexAt(mouseX, mouseY);
 
         int firstIndex = rowIndex * COLUMNS;
@@ -185,8 +195,7 @@ public class GuiBlockSelect extends GuiBase {
                 int pageI = i - firstIndex;
                 int itemX = x + (pageI % COLUMNS * 20) + 2;
                 int itemY = y + ITEMS_START_Y + (pageI / COLUMNS * 20) + 2;
-                RenderUtils.drawOutlinedBox(
-                        drawContext,
+                drawContext.drawOutlinedBox(
                         itemX, itemY,
                         16, 16,
                         0x22FFFFFF,
@@ -195,18 +204,18 @@ public class GuiBlockSelect extends GuiBase {
                 Block block = blocks.get(i);
                 Item item = block.asItem();
                 if (item == Items.AIR && block != Blocks.AIR) {
-                    drawContext.blitSprite(RenderPipelines.GUI_TEXTURED, UNKNOWN_SPRITE_ID, itemX, itemY, 0, 16, 16);
+                    drawContext.blitSprite(GuiPipeline.TEXTURED, UNKNOWN_SPRITE_ID, itemX, itemY, 16, 16);
                 } else {
                     drawContext.renderItem(item.getDefaultInstance(), itemX, itemY);
                 }
             }
         }
 
-        searchField.extractRenderState(drawContext, mouseX, mouseY, partialTicks);
+        searchField.extractRenderState(drawContext);
 
         if (hoveredBlockIndex != -1) {
             Block hoveredBlock = blocks.get(hoveredBlockIndex);
-            RenderUtils.drawHoverText(drawContext, mouseX, mouseY, List.of(
+            drawContext.drawHoverText(mouseX, mouseY, List.of(
                     StringUtils.translate(hoveredBlock.getDescriptionId()),
                     ChatFormatting.DARK_GRAY + BuiltInRegistries.BLOCK.getKey(hoveredBlock).toString()
             ));

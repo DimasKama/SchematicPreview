@@ -91,8 +91,6 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter, Bl
                 mc.level.registryAccess(),
                 mc.level.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                 true,
-                false,
-                0L,
                 0
         );
         palettesFactory = mc.level.palettedContainerFactory();
@@ -182,7 +180,7 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter, Bl
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int biomeX, int biomeY, int biomeZ) {
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
         return this.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
     }
 
@@ -311,11 +309,6 @@ public class WorldSchematicWrapper extends Level implements LightChunkGetter, Bl
     @Override
     public void explode(@Nullable Entity entity, @Nullable DamageSource damageSource, @Nullable ExplosionDamageCalculator behavior, double x, double y, double z, float power, boolean createFire, ExplosionInteraction explosionSourceType, ParticleOptions smallParticle, ParticleOptions largeParticle, WeightedList<ExplosionParticleInfo> blockParticles, Holder<SoundEvent> soundEvent) {
 
-    }
-
-    @Override
-    public String gatherChunkSourceStats() {
-        return getClass().getSimpleName();
     }
 
     @Override

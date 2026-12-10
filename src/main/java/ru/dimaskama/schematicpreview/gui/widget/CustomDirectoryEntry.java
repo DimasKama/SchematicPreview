@@ -7,7 +7,6 @@ import fi.dy.masa.malilib.gui.interfaces.IGuiIcon;
 import fi.dy.masa.malilib.gui.widgets.WidgetDirectoryEntry;
 import fi.dy.masa.malilib.gui.widgets.WidgetFileBrowserBase;
 import fi.dy.masa.malilib.render.GuiContext;
-import fi.dy.masa.malilib.render.RenderUtils;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2fStack;
 import org.lwjgl.sdl.SDLMouse;
@@ -126,10 +125,12 @@ public class CustomDirectoryEntry extends WidgetDirectoryEntry {
     }
 
     @Override
-    public void render(GuiContext context, int mouseX, int mouseY, boolean selected) {
+    public void render(GuiContext context, boolean selected) {
+        int mouseX = context.mouseX();
+        int mouseY = context.mouseY();
         context.enableScissor(scissor.left(), scissor.top(), scissor.right(), scissor.bottom());
 
-        RenderUtils.drawRect(context, x, y, width, height, selected || isMouseOver(mouseX, mouseY) ? 0x70FFFFFF : isOdd ? 0x20FFFFFF : 0x38FFFFFF);
+        context.drawRect(x, y, width, height, selected || isMouseOver(mouseX, mouseY) ? 0x70FFFFFF : isOdd ? 0x20FFFFFF : 0x38FFFFFF);
 
         int xOffset = 2;
 
@@ -156,7 +157,7 @@ public class CustomDirectoryEntry extends WidgetDirectoryEntry {
         }
 
         if (selected) {
-            RenderUtils.drawOutline(context, x, y, width, height, 0xEEEEEEEE);
+            context.drawOutline(x, y, width, height, 0xEEEEEEEE);
         }
 
         int yOffset = previewType.isTile() ? 3 : (height - fontHeight >> 1) + 1;
@@ -181,18 +182,24 @@ public class CustomDirectoryEntry extends WidgetDirectoryEntry {
             }
         }
 
-        drawSubWidgets(context, mouseX, mouseY);
+        drawSubWidgets(context);
 
         context.disableScissor();
 
     }
 
+    // Hover texts are drawn by the list through IHoverable since malilib 0.31
     @Override
-    public void postRenderHovered(GuiContext drawContext, int mouseX, int mouseY, boolean selected) {
+    public List<String> getHoverStrings(int mouseX, int mouseY) {
         if (canEditIcon(mouseX, mouseY)) {
-            RenderUtils.drawHoverText(drawContext, mouseX, mouseY, List.of(I18n.get("button.schematicpreview.change_directory_icon")));
+            return List.of(I18n.get("button.schematicpreview.change_directory_icon"));
         }
-        super.postRenderHovered(drawContext, mouseX, mouseY, selected);
+        return super.getHoverStrings(mouseX, mouseY);
+    }
+
+    @Override
+    public boolean hasHoverText(int mouseX, int mouseY) {
+        return canEditIcon(mouseX, mouseY) || super.hasHoverText(mouseX, mouseY);
     }
 
     @Nullable
@@ -236,7 +243,7 @@ public class CustomDirectoryEntry extends WidgetDirectoryEntry {
         if (icon != null) {
             int iconY = y + (previewType.isTile() ? 2 : height - icon.getHeight() >> 1);
             iconPos = new ScreenRectangle(iconX, iconY, icon.getWidth(), icon.getHeight());
-            icon.renderAt(context, iconX, iconY, zLevel + 10, false, false);
+            icon.renderAt(context, iconX, iconY, false, false);
             return true;
         }
         return false;
@@ -270,7 +277,7 @@ public class CustomDirectoryEntry extends WidgetDirectoryEntry {
         if (icon != null) {
             float scale = (float) side / icon.getWidth();
             matrixStack.scale(scale, scale);
-            icon.renderAt(context, 0, 0, zLevel + 10, false, false);
+            icon.renderAt(context, 0, 0, false, false);
             matrixStack.popMatrix();
             return true;
         }

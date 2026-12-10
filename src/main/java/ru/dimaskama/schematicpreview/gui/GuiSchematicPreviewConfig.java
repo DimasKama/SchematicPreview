@@ -38,6 +38,7 @@ public class GuiSchematicPreviewConfig extends GuiConfigsBase {
         addButton(button, ((b, mouseButton) -> {
             selectedTab = tab;
             initGui();
+            return true;
         }));
         return button.getWidth() + 2;
     }

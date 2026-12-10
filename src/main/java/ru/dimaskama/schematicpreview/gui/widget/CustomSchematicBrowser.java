@@ -4,11 +4,12 @@ import fi.dy.masa.litematica.gui.GuiSchematicBrowserBase;
 import fi.dy.masa.litematica.gui.widgets.WidgetSchematicBrowser;
 import fi.dy.masa.malilib.gui.interfaces.ISelectionListener;
 import fi.dy.masa.malilib.gui.widgets.WidgetDirectoryEntry;
+import fi.dy.masa.malilib.gui.widgets.WidgetBase;
 import fi.dy.masa.malilib.gui.widgets.WidgetDirectoryNavigation;
-import fi.dy.masa.malilib.render.GuiContext;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.lwjgl.sdl.SDLMouse;
 import ru.dimaskama.schematicpreview.SchematicPreview;
 import ru.dimaskama.schematicpreview.SchematicPreviewConfigs;
 
@@ -43,9 +44,11 @@ public class CustomSchematicBrowser extends WidgetSchematicBrowser implements Sc
         addWidget(sidePreviewWidget);
         previewSelectButton = new SpriteButton(posX + 3, posY + 5, 12, 12, PREVIEW_SELECT_BUTTON_TEXTURE);
         previewSelectButton.setActionListener((button, mouse) -> {
-	        SchematicPreviewConfigs.PREVIEW_TYPE.setOptionListValue(SchematicPreviewConfigs.PREVIEW_TYPE.getOptionListValue().cycle(mouse == 0));
+	        SchematicPreviewConfigs.PREVIEW_TYPE.setOptionListValue(SchematicPreviewConfigs.PREVIEW_TYPE.getOptionListValue().cycle(mouse == SDLMouse.SDL_BUTTON_LEFT));
 	        reCreateListEntryWidgets();
+            return true;
         });
+        // Rendered together with the other widgets by WidgetListBase#drawContents
         addWidget(previewSelectButton);
     }
 
@@ -61,9 +64,14 @@ public class CustomSchematicBrowser extends WidgetSchematicBrowser implements Sc
     }
 
     @Override
-    protected void drawAdditionalContents(GuiContext context, int mouseX, int mouseY) {
-        previewSelectButton.render(context, mouseX, mouseY, hoveredWidget == previewSelectButton);
-        super.drawAdditionalContents(context, mouseX, mouseY);
+    public boolean isSelected(WidgetBase widget) {
+        // WidgetListBase#isSelected compares the widget itself with the selected entry,
+        // so it never matches. Compare the widget's entry instead, like malilib did before
+        if (widget instanceof WidgetDirectoryEntry entryWidget) {
+            DirectoryEntry entry = entryWidget.getEntry();
+            return entry != null && (allowMultiSelection ? selectedEntries.contains(entry) : entry.equals(getLastSelectedEntry()));
+        }
+        return super.isSelected(widget);
     }
 
     @Override
@@ -76,7 +84,12 @@ public class CustomSchematicBrowser extends WidgetSchematicBrowser implements Sc
         customEntryWidth = (browserEntryWidth - gapX * (columns - 1)) / columns;
         customEntryHeight = previewType.getHeight(customEntryWidth);
 
-        listWidgets.clear();
+        // List entry widgets are regular widgets of the list since malilib 0.31
+        widgets.removeAll(activeListWidgets);
+        if (activeListWidgets.contains(focusedWidget)) {
+            clearFocusedWidget();
+        }
+        activeListWidgets.clear();
         maxVisibleBrowserEntries = 0;
 
         int numEntries = listContents.size();
@@ -92,7 +105,7 @@ public class CustomSchematicBrowser extends WidgetSchematicBrowser implements Sc
                 break;
             }
             int x = viewIndex % columns * (customEntryWidth + gapX);
-            listWidgets.add(createListEntryWidget(leftX + x, topY + y, i, ((i % columns) & 1) + ((i / columns) & 1) == 1, listContents.get(i)));
+            activeListWidgets.add(addWidget(createListEntryWidget(leftX + x, topY + y, i, ((i % columns) & 1) + ((i / columns) & 1) == 1, listContents.get(i))));
             ++maxVisibleBrowserEntries;
             ++viewIndex;
         }
